@@ -29,7 +29,7 @@ import os
 import sys
 from math import atan2, cos, degrees, radians, sin
 from math import pi as mpi
-from subprocess import PIPE, Popen
+from subprocess import DEVNULL, PIPE, Popen
 from textwrap import wrap
 
 import inkex
@@ -94,7 +94,7 @@ def escape_texchars(input_string):
     return "".join([_TEX_CHARMAP.get(c, c) for c in input_string])
 
 
-def copy_to_clipboard(text):  # pragma: no cover
+def copy_to_clipboard(text):
     """Copy text to the clipboard
 
     Returns True if successful. False otherwise.
@@ -135,8 +135,7 @@ def copy_to_clipboard(text):  # pragma: no cover
     def _call_command(command, text):
         # see https://bugs.launchpad.net/ubuntu/+source/inkscape/+bug/781397/comments/2
         try:
-            devnull = os.open(os.devnull, os.O_RDWR)
-            with Popen(command, stdin=PIPE, stdout=devnull, stderr=devnull) as proc:
+            with Popen(command, stdin=PIPE, stdout=DEVNULL, stderr=DEVNULL) as proc:
                 proc.communicate(text)
                 if not proc.returncode:
                     return True
@@ -146,20 +145,18 @@ def copy_to_clipboard(text):  # pragma: no cover
         return False
 
     def _do_linux_clipboard(text):
-        # try xclip first, then xsel
-        xclip_cmd = ["xclip", "-selection", "clipboard"]
-        success = _call_command(xclip_cmd, text)
-        if success:
-            return True
-
-        xsel_cmd = ["xsel"]
-        success = _call_command(xsel_cmd, text)
-        if success:
-            return True
-
+        wayland = (
+            os.environ.get("WAYLAND_DISPLAY")
+            or os.environ.get("XDG_SESSION_TYPE") == "wayland"
+        )
         wl_cmd = ["wl-copy"]
-        success = _call_command(wl_cmd, text)
-        return success
+        x11_commands = [
+            ["xclip", "-selection", "clipboard"],
+            ["xsel", "--clipboard", "--input"],
+        ]
+        # XWayland can report success without making the text available to native apps.
+        commands = [wl_cmd, *x11_commands] if wayland else [*x11_commands, wl_cmd]
+        return any(_call_command(command, text) for command in commands)
 
     def _do_osx_clipboard(text):
         pbcopy_cmd = ["pbcopy"]

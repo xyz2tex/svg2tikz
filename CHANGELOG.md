@@ -18,6 +18,7 @@
 - `test_handle_markers` zip truncation fixed: tested nodes now listed explicitly
 
 ### Fixed
+- Prefer the native clipboard helper on Wayland and use the clipboard selection with `xsel` (#271).
 - File-output tests in `CommandlineModule` now delete their output file after asserting
 - Transforms: with the Inkscape origin option (`--noreversey`), `rotate()` turned the wrong way on paths and groups
 - Transforms: with a global scale other than 1, `translate()` and `matrix()` offsets were scaled twice
