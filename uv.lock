@@ -1070,7 +1070,7 @@ lint = [
 
 [package.metadata]
 requires-dist = [
-    { name = "inkex", specifier = ">=1.4.1,<1.5" },
+    { name = "inkex", specifier = ">=1.4.1" },
     { name = "lxml", specifier = ">=5.1.1" },
 ]
 
@@ -1082,7 +1082,7 @@ dev = [
 ]
 docs = [
     { name = "furo", specifier = ">=2025.12.19" },
-    { name = "inkex", specifier = ">=1.4.1,<1.5" },
+    { name = "inkex", specifier = ">=1.4.1" },
     { name = "sphinx", specifier = ">=9.1.0" },
     { name = "sphinx-argparse", specifier = ">=0.5.2" },
     { name = "sphinx-copybutton", specifier = ">=0.5.2" },

@@ -796,14 +796,19 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         """
         Convert a svg color to tikzcode and add it to the list of known colors
         """
-        color = color.to_rgb()
-        xcolorname = str(color.to_named()).replace("#", "c")
+        rgb = color.to_rgb()
+        red, green, blue = int(rgb.red), int(rgb.green), int(rgb.blue)
+        # Rebuild the colour without alpha: since inkex 1.5, to_rgb() and to_named()
+        # keep it and return "rgba(...)" instead of a name. Opacity is exported
+        # separately (fill-opacity, stroke-opacity).
+        opaque = inkex.Color(f"#{red:02x}{green:02x}{blue:02x}")
+        xcolorname = str(opaque.to_named()).replace("#", "c")
         if xcolorname in TIKZ_BASE_COLOR:
             return xcolorname
         if xcolorname not in self.colors:
             self.colors.append(xcolorname)
             self.color_code += "\\definecolor{" + f"{xcolorname}" + "}{RGB}{"
-            self.color_code += f"{color.red},{color.green},{color.blue}" + "}\n"
+            self.color_code += f"{red},{green},{blue}" + "}\n"
         return xcolorname
 
     def _handle_linear_gradient(self, grad) -> list:

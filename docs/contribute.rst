@@ -42,10 +42,11 @@ The tests of SVG2TikZ are written using the unittest_ package. You can run all t
 
     $ uv run python -m unittest
 
-or a single file or test with, for example::
+To run a single file or test, use pytest (``tests/conftest.py`` keeps the test names out
+of the arguments that inkex parses), for example::
 
-    $ uv run python -m unittest tests.test_svg2tikz
-    $ uv run python -m unittest tests.test_svg2tikz.PaintingTest.test_inherited_fill
+    $ uv run pytest tests/test_svg2tikz.py
+    $ uv run pytest tests/test_svg2tikz.py::PaintingTest::test_inherited_fill
 
 Packaging
 =========

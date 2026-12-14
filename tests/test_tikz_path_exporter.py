@@ -9,6 +9,7 @@ from io import StringIO
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
+import inkex
 from inkex.transforms import Vector2d
 
 from svg2tikz.tikz_export import TikZPathExporter
@@ -160,6 +161,26 @@ class TestTikZPathExporter(unittest.TestCase):
         # "cffffff", tzpe.get_color("rgb(255,255,255)")
         # )  # r is not a valid color
         # self.assertEqual({"red": "red", "rgb(255,255,255)": "cffffff"}, tzpe.colors)
+
+    def test_convert_color_ignores_alpha(self):
+        """A colour with alpha keeps its name: opacity is exported separately.
+
+        Newer inkex versions keep the alpha in ``to_rgb()``/``to_named()`` and
+        return ``rgba(...)``, which is not a valid TikZ colour.
+        """
+        tzpe = TikZPathExporter(inkscape_mode=False)
+        tzpe.convert(StringIO(SVG_EMPTY), no_output=True, returnstring=True)
+        cases = [
+            ("rgb(0, 0, 0)", "black"),
+            ("rgba(255, 0, 0, 0.5)", "red"),
+            ("rgba(18, 52, 86, 0.3)", "c123456"),
+        ]
+        for svg_color, expected in cases:
+            with self.subTest(svg_color=svg_color):
+                self.assertEqual(
+                    expected, tzpe.convert_color_to_tikz(inkex.Color(svg_color))
+                )
+        self.assertIn("\\definecolor{c123456}{RGB}{18,52,86}", tzpe.color_code)
 
     def test_get_text(self):
         """Return content of a text node as string"""

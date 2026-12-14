@@ -32,9 +32,10 @@ class LinuxClipboardTest(unittest.TestCase):
         ]
 
         for display, installed, expected in cases:
-            with self.subTest(
-                display=display, installed=installed
-            ), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(display=display, installed=installed),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 path = Path(directory)
                 calls = path / "calls"
                 for command in installed:
