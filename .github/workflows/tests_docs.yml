@@ -37,7 +37,7 @@ jobs:
 
       - name: Install uv and Python
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.13'
           enable-cache: true
