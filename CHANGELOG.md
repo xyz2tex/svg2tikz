@@ -12,6 +12,9 @@
 - `transform_composed` test cases (rotate, scale, nested groups) in both y-axis modes and with a global scale of 2
 
 ### Changed
+- Project managed with uv instead of Poetry: metadata in the standard `[project]` table, dev and docs tools in `[dependency-groups]`, `uv.lock` replaces `poetry.lock`
+- Package built with hatchling instead of poetry-core, so packagers only need `python -m build`
+- Dependency constraints relaxed for distribution packagers: `inkex>=1.4.1,<1.5`, `lxml>=5.1.1`; `pygobject` is no longer a direct dependency (it comes from inkex) and its `<=3.50.0` cap is removed
 - `tests/testfiles/` reorganised into `shapes/`, `paths/`, `text/`, `transforms/`, `groups/`, `misc/`
 - `test_complete_files.py` replaced by `test_generated_cases.py` (TOML-driven, dependency ordering, unified diffs)
 - `test_calc_arc` uses `self.subTest()` to report each arc configuration individually

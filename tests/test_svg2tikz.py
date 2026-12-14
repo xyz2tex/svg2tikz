@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Test top level functions of svg2tikz"""
+
 import codecs
 import unittest
 import warnings

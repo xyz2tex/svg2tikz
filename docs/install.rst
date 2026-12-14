@@ -84,9 +84,12 @@ Converting files from the command line or from Python does not use PyGObject,
 so you can work around the error in one of two ways:
 
 * Install the missing system package and run ``pip install svg2tikz`` again.
-  For example ``sudo apt install libgirepository1.0-dev gir1.2-girepository-2.0``
+  For example ``sudo apt install libcairo2-dev pkg-config libgirepository-2.0-dev``
   on Debian or Ubuntu, ``sudo dnf install gobject-introspection-devel`` on
   Fedora, or ``brew install gobject-introspection`` on macOS with Homebrew.
+  Recent PyGObject versions need ``girepository-2.0``; on an older system that
+  only provides ``libgirepository1.0-dev``, install an older PyGObject first
+  with ``pip install "pygobject<=3.50.0"``.
 * On Windows, skip it. ``inkex`` itself does not need PyGObject on Windows, so
   install the other dependencies first and then SVG2TikZ without its dependency
   check::

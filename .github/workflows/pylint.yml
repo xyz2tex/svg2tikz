@@ -1,11 +1,6 @@
 name: Linting with Pylint
 on: [pull_request]
 
-# Poetry's parallel installer races when pycairo is built both as a dependency and
-# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
-env:
-  POETRY_INSTALLER_PARALLEL: "false"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,21 +24,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
 
-      - name: Install Poetry
+      - name: Install uv and Python
         if: steps.changed-python.outputs.any_changed == 'true'
-        run: pipx install poetry
-
-      - name: Install python
-        if: steps.changed-python.outputs.any_changed == 'true'
-        uses: actions/setup-python@v7
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.13"
-          cache: poetry
+          enable-cache: true
 
       - name: Install package
         if: steps.changed-python.outputs.any_changed == 'true'
-        run: poetry install --with dev
+        run: uv sync --locked
 
       - name: Run pylint
         if: steps.changed-python.outputs.any_changed == 'true'
-        run: poetry run pylint --rcfile=pylintrc ${{ steps.changed-python.outputs.all_changed_files }}
+        run: uv run pylint --rcfile=pylintrc ${{ steps.changed-python.outputs.all_changed_files }}

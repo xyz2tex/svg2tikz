@@ -21,11 +21,6 @@ concurrency:
   group: "pages"
   cancel-in-progress: true
 
-# Poetry's parallel installer races when pycairo is built both as a dependency and
-# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
-env:
-  POETRY_INSTALLER_PARALLEL: "false"
-
 jobs:
   # Single deploy job since we're just deploying
   deploy:
@@ -43,19 +38,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
 
-      - name: Install Poetry
-        run: pipx install poetry
-      - name: Install Python
-        uses: actions/setup-python@v7
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.13'
-          cache: poetry
-      - name: Install local Python package
-        run: poetry install --only docs
+          enable-cache: true
+      - name: Install docs dependencies
+        run: uv sync --locked --only-group docs
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Build docs
-        run: cd docs && poetry run make html
+        run: cd docs && uv run --no-sync make html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
