@@ -1,6 +1,11 @@
 name: Python Tests
 on: [pull_request]
 
+# Poetry's parallel installer races when pycairo is built both as a dependency and
+# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
+env:
+  POETRY_INSTALLER_PARALLEL: "false"
+
 jobs:
   build:
     runs-on: ubuntu-latest

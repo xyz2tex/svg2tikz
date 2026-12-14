@@ -21,6 +21,11 @@ concurrency:
   group: "pages"
   cancel-in-progress: true
 
+# Poetry's parallel installer races when pycairo is built both as a dependency and
+# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
+env:
+  POETRY_INSTALLER_PARALLEL: "false"
+
 jobs:
   # Single deploy job since we're just deploying
   deploy:
