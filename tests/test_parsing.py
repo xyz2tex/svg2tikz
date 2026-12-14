@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Test all parsing functions of svg2tikz"""
+
 import unittest
 
 import sys
