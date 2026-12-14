@@ -6,46 +6,43 @@ jobs:
     runs-on: ubuntu-latest
     name: Checks unittest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        # 3.14 not possible yet: inkex 1.4.1 pins lxml<6, and lxml 5.x does not build on 3.14
+        python-version: ["3.12", "3.13"]
 
     steps:
       - name: Checkout branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get changed files
         id: changed-python
-        uses: tj-actions/changed-files@v46
+        uses: tj-actions/changed-files@v47
         with:
           files: |
             **.py
-          #fetch_depth: 0
+
+      - name: Install system dependencies
+        if: steps.changed-python.outputs.any_changed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
+
+      - name: Install Poetry
+        if: steps.changed-python.outputs.any_changed == 'true'
+        run: pipx install poetry
 
       - name: Set up Python ${{ matrix.python-version }}
         if: steps.changed-python.outputs.any_changed == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: true
- 
-      - name: Install dependencies
+          cache: poetry
+
+      - name: Install package
         if: steps.changed-python.outputs.any_changed == 'true'
-        run: sudo apt-get install libcairo2-dev libjpeg-dev libgirepository-1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
-
-      - run: pip install --upgrade pip
-        if: steps.changed-python.outputs.any_changed == 'true'
-
-      - run: pip install poetry
-        if: steps.changed-python.outputs.any_changed == 'true'
-
-      - run: rm poetry.lock
-        if: matrix.python-version != '3.12' && steps.changed-python.outputs.any_changed == 'true'
-
-      - run: poetry lock
-        if: matrix.python-version != '3.12' && steps.changed-python.outputs.any_changed == 'true'
-
-      - run: poetry install --with dev
-        if: steps.changed-python.outputs.any_changed == 'true'
+        run: poetry install --with dev
 
       - name: Run Test
         if: steps.changed-python.outputs.any_changed == 'true'
@@ -56,8 +53,50 @@ jobs:
         run: poetry run coverage xml
 
       - name: Get Cover
-        if: steps.changed-python.outputs.any_changed == 'true'
-        uses: orgoro/coverage@v3.1
+        if: steps.changed-python.outputs.any_changed == 'true' && matrix.python-version == '3.13'
+        uses: orgoro/coverage@v3
         with:
-            coverageFile: coverage.xml
-            token: ${{ secrets.GITHUB_TOKEN }}
+          coverageFile: coverage.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Early warning, never blocks a PR: Python 3.14 against the unreleased inkex (main branch).
+  # Remove once an inkex release supporting lxml 6 is on PyPI, and add 3.14 to the matrix above.
+  inkex-main:
+    runs-on: ubuntu-latest
+    name: Checks unittest (3.14, inkex main, optional)
+    continue-on-error: true
+
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+
+      - name: Get changed files
+        id: changed-python
+        uses: tj-actions/changed-files@v47
+        with:
+          files: |
+            **.py
+
+      - name: Install system dependencies
+        if: steps.changed-python.outputs.any_changed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
+
+      - name: Set up Python 3.14
+        if: steps.changed-python.outputs.any_changed == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install inkex main and svg2tikz
+        if: steps.changed-python.outputs.any_changed == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install "inkex @ git+https://gitlab.com/inkscape/extensions.git@master" "pygobject<=3.50.0"
+          # --no-deps: our pyproject still pins lxml<6, which inkex main no longer accepts
+          pip install --no-deps .
+
+      - name: Run Test
+        if: steps.changed-python.outputs.any_changed == 'true'
+        run: python -m unittest
