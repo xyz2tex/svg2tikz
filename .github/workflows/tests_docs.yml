@@ -12,11 +12,6 @@ concurrency:
   group: docs-test-${{ github.ref }}
   cancel-in-progress: true
 
-# Poetry's parallel installer races when pycairo is built both as a dependency and
-# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
-env:
-  POETRY_INSTALLER_PARALLEL: "false"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,6 +26,8 @@ jobs:
           files: |
             docs/**
             svg2tikz/**
+            pyproject.toml
+            uv.lock
 
       - name: Install system dependencies
         if: steps.changed-files.outputs.any_changed == 'true'
@@ -38,21 +35,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
 
-      - name: Install Poetry
+      - name: Install uv and Python
         if: steps.changed-files.outputs.any_changed == 'true'
-        run: pipx install poetry
-
-      - name: Install Python
-        if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/setup-python@v7
+        uses: astral-sh/setup-uv@v10
         with:
           python-version: '3.13'
-          cache: poetry
+          enable-cache: true
 
-      - name: Install local Python package
+      # Same install as the deployment in build_docs.yml
+      - name: Install docs dependencies
         if: steps.changed-files.outputs.any_changed == 'true'
-        run: poetry install --with docs
+        run: uv sync --locked --only-group docs
 
       - name: Build docs
         if: steps.changed-files.outputs.any_changed == 'true'
-        run: cd docs && poetry run make html
+        run: cd docs && uv run --no-sync make html

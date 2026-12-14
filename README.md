@@ -38,7 +38,16 @@ A complete changelog is available in the [CHANGELOG.md](CHANGELOG.md) file.
 [documentation-url]: https://xyz2tex.github.io/svg2tikz
 
 ## Dependencies and contribution
-All the dependencies are listed in the [pyproject.toml](pyproject.toml). There is no particular dependencies for testing. For building, the project use [poetry](https://python-poetry.org/).
+All the dependencies are listed in the [pyproject.toml](pyproject.toml), using the standard `[project]` table. The package is built with [hatchling](https://hatch.pypa.io/), so `python -m build` works without any project-specific tool.
+
+For development, the project uses [uv](https://docs.astral.sh/uv/):
+
+```
+git clone https://github.com/xyz2tex/svg2tikz.git
+cd svg2tikz
+uv sync                     # creates the environment with the dev tools
+uv run python -m unittest   # runs the tests
+```
 
 For more information on how to contribute, you can check the [documentation](https://xyz2tex.github.io/svg2tikz/contribute.html).
 
@@ -46,4 +55,4 @@ For more information on how to contribute, you can check the [documentation](htt
 
 If you have error about `lxml` when trying to install `SVG2TikZ` you can check [this link](https://stackoverflow.com/questions/18025730/pygobject-2-28-6-wont-configure-no-package-gobject-introspection-1-0-found).
 
-To fix the issue about `gir1.2-girepository-2.0`, `pygobject<=3.50.0` is added to the dependencies in the `pyproject.toml` file. If you are not able to install `libgirepository1.0-dev` (or equivalent), feel free to open an issue.
+If the installation fails while building `PyGObject` (errors mentioning `girepository-2.0` or `gobject-introspection`), install the GObject introspection development package (`libgirepository-2.0-dev` on Debian or Ubuntu). On older systems that only have `libgirepository1.0-dev`, install `pip install "pygobject<=3.50.0"` first. See the [installation guide](https://xyz2tex.github.io/svg2tikz/install.html) for other workarounds, and feel free to open an issue if none of them works.
