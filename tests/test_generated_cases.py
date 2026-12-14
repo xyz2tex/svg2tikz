@@ -28,13 +28,13 @@ import difflib
 import io
 import os
 import sys
+import tomllib
 import unittest
 from typing import Dict, List
 
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
-# pylint: disable=wrong-import-position
 from svg2tikz import convert_file
 
 CONFIG_TOML = os.path.join(os.path.dirname(__file__), "testcases.toml")
@@ -58,20 +58,9 @@ def load_config() -> List[Dict]:
     """
     cfg = None
     if os.path.exists(CONFIG_TOML):
-        # Prefer TOML if available
-        try:
-            try:
-                # pylint: disable=import-outside-toplevel
-                import tomllib as _toml  # Python 3.11
-            except ImportError:
-                # pylint: disable=import-outside-toplevel
-                import tomli as _toml
-        except ImportError:
-            _toml = None
-        if _toml is not None:
-            with open(CONFIG_TOML, "rb") as f:
-                data = _toml.load(f)
-            cfg = data.get("tests") or data.get("cases")
+        with open(CONFIG_TOML, "rb") as f:
+            data = tomllib.load(f)
+        cfg = data.get("tests") or data.get("cases")
 
     if not cfg:
         return []

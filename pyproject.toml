@@ -28,10 +28,13 @@ svg2tikz = "svg2tikz.tikz_export:main_cmdline"
 [dependency-groups]
 # Installed by default by `uv sync`
 dev = [
-    "black>=26.12.0,<27.0",
-    "pylint>=2.16.2",
+    { include-group = "lint" },
     "coverage>=7.5.1",
     "pytest>=7.0",
+]
+# Ruff alone, so CI can lint without building the package (`uv run --only-group lint ruff ...`)
+lint = [
+    "ruff>=0.17.7,<0.18",
 ]
 docs = [
     "sphinx>=9.1.0",
@@ -56,5 +59,32 @@ exclude = ["svg2tikz/.jukit", "docs/_build"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-[tool.black]
-target-version = ["py312"]
+[tool.ruff]
+# Formatter: Black-compatible, same 88-character lines
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", # pycodestyle errors that the formatter does not fix
+    "W",              # pycodestyle warnings
+    "F",              # pyflakes: unused imports and variables, undefined names
+    "B",              # flake8-bugbear: likely bugs
+    "N",              # pep8-naming
+    "PL",             # pylint rules implemented in Ruff
+    "D1",             # missing docstrings
+]
+ignore = [
+    "D107",    # __init__ is documented in the class docstring
+    "PLR2004", # magic values in comparisons: too noisy for geometry code
+]
+
+# Same limits as the former pylintrc
+[tool.ruff.lint.pylint]
+max-args = 6
+max-positional-args = 6
+max-branches = 15
+max-returns = 8
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1"]

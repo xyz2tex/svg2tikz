@@ -77,7 +77,9 @@ SPECIAL_TEX_CHARS_REPLACE = [
     r"\^{}",
     r"\&",
 ]
-_TEX_CHARMAP = dict(list(zip(SPECIAL_TEX_CHARS, SPECIAL_TEX_CHARS_REPLACE)))
+_TEX_CHARMAP = dict(
+    list(zip(SPECIAL_TEX_CHARS, SPECIAL_TEX_CHARS_REPLACE, strict=True))
+)
 
 
 def escape_texchars(input_string):
@@ -176,7 +178,6 @@ def filter_tag(node):
     """
     A function to see if a node should be draw or not
     """
-    # pylint: disable=comparison-with-callable
     # As it is done in lxml
     if node.tag == etree.Comment:
         return False
@@ -352,9 +353,8 @@ def calc_arc(cp: Vector2d, r_i: Vector2d, ang, fa, fs, pos: Vector2d):
             pass
         else:
             ang0 -= 360
-    else:
-        if ang_0 < ang_1:
-            ang1 -= 360
+    elif ang_0 < ang_1:
+        ang1 -= 360
 
     return ang0, ang1, r
 
@@ -395,7 +395,6 @@ def options_to_str(options: list) -> str:
     return f"[{','.join(options)}]" if len(options) > 0 else ""
 
 
-# pylint: disable=too-many-locals
 def get_text_latex(node: inkex.TextElement, sep="", insert_math_delim=False) -> str:
     r"""
     Return the text content including tspans and their tail
@@ -509,7 +508,6 @@ def return_arg_parser_doc():
     return tzp.arg_parser
 
 
-# pylint: disable=too-many-ancestors
 class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
     """Class to convert a svg to tikz code"""
 
@@ -931,8 +929,8 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         lengths = dasharray.replace(",", " ").replace("  ", " ").split(" ")
         dashes = []
         for idx, length in enumerate(lengths):
-            l = self.round_value(self.convert_unit(float(length)))
-            lenstr = f"{l}{self.options.output_unit}"
+            value = self.round_value(self.convert_unit(float(length)))
+            lenstr = f"{value}{self.options.output_unit}"
             if idx % 2:
                 dashes.append(f"off {lenstr}")
             else:
@@ -951,7 +949,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         shape = self.svg.getElementById(url)
         return shape
 
-    def style_to_tz(self, node=None):  # pylint: disable=too-many-branches
+    def style_to_tz(self, node=None):  # noqa: PLR0912
         """
         Convert the style from the svg to the option to apply to tikz code
         """
@@ -1294,7 +1292,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             # arc
             elif letter == "A":
                 # Do not shift other values
-                command = command.to_absolute()
+                command = command.to_absolute()  # noqa: PLW2901
 
                 r = Vector2d(
                     self.convert_unit(command.rx), self.convert_unit(command.ry)
@@ -1471,9 +1469,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         """Return content of a text node as string"""
         return etree.tostring(node, method="text").decode("utf-8")
 
-    # pylint: disable=too-many-branches
-    # pylint: disable=too-many-statements
-    def _output_group(self, group):
+    def _output_group(self, group):  # noqa: PLR0912, PLR0915
         """Process a group of SVG nodes and return corresponding TikZ code
 
         The group is processed recursively if it contains sub groups.
@@ -1487,7 +1483,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
                 continue
 
             if node.TAG == "use":
-                node = node.unlink()
+                node = node.unlink()  # noqa: PLW2901
 
             if node.TAG == "switch":
                 string += self._handle_switch(node)
