@@ -12,6 +12,7 @@
 - `transform_composed` test cases (rotate, scale, nested groups) in both y-axis modes and with a global scale of 2
 
 ### Changed
+- `inkex` upper bound (`<1.5`) removed, now that the colour export works with the next inkex release
 - Ruff replaces Black and pylint for formatting and linting (configuration in `pyproject.toml`, `pylintrc` removed); one `lint.yml` workflow replaces `black.yml` and `pylint.yml` and checks the whole project
 - Project managed with uv instead of Poetry: metadata in the standard `[project]` table, dev and docs tools in `[dependency-groups]`, `uv.lock` replaces `poetry.lock`
 - Package built with hatchling instead of poetry-core, so packagers only need `python -m build`
@@ -22,6 +23,8 @@
 - `test_handle_markers` zip truncation fixed: tested nodes now listed explicitly
 
 ### Fixed
+- Colours: compatibility with the next inkex release, whose `to_rgb()`/`to_named()` keep the alpha and returned `rgba(...)`, an invalid TikZ colour (e.g. `draw=rgba(0, 0, 0, 100%)` instead of `draw=black`)
+- Docs: run a single test with pytest; `python -m unittest <test name>` fails because inkex parses the test name as an argument
 - Prefer the native clipboard helper on Wayland and use the clipboard selection with `xsel` (#271).
 - File-output tests in `CommandlineModule` now delete their output file after asserting
 - Transforms: with the Inkscape origin option (`--noreversey`), `rotate()` turned the wrong way on paths and groups
