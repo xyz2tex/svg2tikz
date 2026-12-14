@@ -1,6 +1,10 @@
 name: Python Tests
 on: [pull_request]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 # Poetry's parallel installer races when pycairo is built both as a dependency and
 # inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
 env:
@@ -57,8 +61,12 @@ jobs:
         if: steps.changed-python.outputs.any_changed == 'true'
         run: poetry run coverage xml
 
+      # Fork PRs get a read-only token and cannot post the coverage comment
       - name: Get Cover
-        if: steps.changed-python.outputs.any_changed == 'true' && matrix.python-version == '3.13'
+        if: >-
+          steps.changed-python.outputs.any_changed == 'true'
+          && matrix.python-version == '3.13'
+          && github.event.pull_request.head.repo.full_name == github.repository
         uses: orgoro/coverage@v3
         with:
           coverageFile: coverage.xml
