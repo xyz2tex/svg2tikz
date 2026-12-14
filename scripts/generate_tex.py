@@ -26,12 +26,12 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import tomllib
 from typing import Dict, List
 
 # Make the project root importable
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-# pylint: disable=wrong-import-position
 from svg2tikz import convert_file
 
 CONFIG_TOML = os.path.join(os.path.dirname(__file__), "..", "tests", "testcases.toml")
@@ -46,28 +46,9 @@ def load_cases() -> List[Dict]:
         List of test case dicts, each with keys ``id``, ``svg``,
         ``expected``, ``options``, ``depends_on``, and
         ``on_dependency_fail``.
-
-    Raises
-    ------
-    SystemExit
-        If neither ``tomllib`` (Python 3.11+) nor ``tomli`` is installed.
     """
-    try:
-        try:
-            # pylint: disable=import-outside-toplevel
-            import tomllib as _toml
-        except ImportError:
-            # pylint: disable=import-outside-toplevel
-            import tomli as _toml
-    except ImportError:
-        print(
-            "ERROR: Install tomli (pip install tomli) to parse testcases.toml",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
     with open(CONFIG_TOML, "rb") as f:
-        data = _toml.load(f)
+        data = tomllib.load(f)
     return data.get("tests") or data.get("cases") or []
 
 
@@ -136,7 +117,6 @@ def generate(cases: List[Dict], dry_run: bool = False) -> None:
                 sys.argv = saved_argv
             print(f"  OK    {cid}  →  {expected}")
             ok += 1
-        # pylint: disable=broad-except
         except Exception as exc:
             print(f"  FAIL  {cid}  {exc}", file=sys.stderr)
             failed += 1

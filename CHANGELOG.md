@@ -12,6 +12,7 @@
 - `transform_composed` test cases (rotate, scale, nested groups) in both y-axis modes and with a global scale of 2
 
 ### Changed
+- Ruff replaces Black and pylint for formatting and linting (configuration in `pyproject.toml`, `pylintrc` removed); one `lint.yml` workflow replaces `black.yml` and `pylint.yml` and checks the whole project
 - Project managed with uv instead of Poetry: metadata in the standard `[project]` table, dev and docs tools in `[dependency-groups]`, `uv.lock` replaces `poetry.lock`
 - Package built with hatchling instead of poetry-core, so packagers only need `python -m build`
 - Dependency constraints relaxed for distribution packagers: `inkex>=1.4.1,<1.5`, `lxml>=5.1.1`; `pygobject` is no longer a direct dependency (it comes from inkex) and its `<=3.50.0` cap is removed

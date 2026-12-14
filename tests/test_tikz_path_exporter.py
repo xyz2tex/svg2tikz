@@ -9,7 +9,6 @@ from io import StringIO
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
-# pylint: disable=wrong-import-position
 from inkex.transforms import Vector2d
 
 from svg2tikz.tikz_export import TikZPathExporter
@@ -70,16 +69,16 @@ class TestTikZPathExporter(unittest.TestCase):
 
         coords = [Vector2d(1, 1), Vector2d(2, 2), Vector2d(3, 3)]
         output_coords = tzpe.convert_unit_coords(coords)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual((coord.x, coord.y), (output_coord.x, output_coord.y))
 
         tzpe.options.noreversey = False
         output_coords = tzpe.convert_unit_coords(coords, False)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual((coord.x, coord.y), (output_coord.x, output_coord.y))
 
         output_coords = tzpe.convert_unit_coords(coords, True)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual(
                 (coord.x, tzpe.height - coord.y), (output_coord.x, output_coord.y)
             )
@@ -186,7 +185,6 @@ class TestTikZPathExporter(unittest.TestCase):
                 ("arl", ["<->"]),
             ]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(expected_out, out_markers)
 
@@ -194,7 +192,6 @@ class TestTikZPathExporter(unittest.TestCase):
             tzpe.options.markings = "include"
             for id_node in ["noA", "ar", "al", "arl", "a_r", "a_l", "a_rl", "ar_l"]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(out_markers, [])
 
@@ -202,7 +199,6 @@ class TestTikZPathExporter(unittest.TestCase):
             tzpe.options.markings = "notAOption"
             for id_node in ["noA", "ar", "al", "arl", "a_r", "a_l", "a_rl", "ar_l"]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(out_markers, [])
 
@@ -212,7 +208,6 @@ class TestTikZPathExporter(unittest.TestCase):
         tzpe.convert(StringIO(SVG_TEXT), no_output=True, returnstring=True)
         text_node = tzpe.svg.getElementById("textNode")
 
-        # pylint: disable=protected-access
         empty_str, empty_list = tzpe._handle_shape(text_node)
         self.assertEqual(empty_list, [])
         self.assertEqual(empty_str, "")
@@ -225,7 +220,6 @@ class TestTikZPathExporter(unittest.TestCase):
         )
         text_node = tzpe.svg.getElementById("textNode")
 
-        # pylint: disable=protected-access
         empty_str = tzpe._handle_text(text_node)
         self.assertEqual(empty_str, "")
 
