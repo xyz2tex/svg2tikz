@@ -1,38 +1,42 @@
-# Simple workflow for deploying static content to GitHub Pages
 name: Test build of docs
 
 on:
-
   pull_request:
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+# One run per PR; must not share the "pages" group, or a PR could cancel a deployment
 concurrency:
-  group: "pages"
+  group: docs-test-${{ github.ref }}
   cancel-in-progress: true
 
+# Poetry's parallel installer races when pycairo is built both as a dependency and
+# inside pygobject's isolated build env ("BadZipFile" in the cache), so install serially
+env:
+  POETRY_INSTALLER_PARALLEL: "false"
+
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@v46
+        uses: tj-actions/changed-files@v47
         with:
-          files: "docs/*"
+          files: |
+            docs/**
+            svg2tikz/**
+
+      - name: Install system dependencies
+        if: steps.changed-files.outputs.any_changed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev pkg-config libjpeg-dev libgirepository1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
 
       - name: Install Poetry
         if: steps.changed-files.outputs.any_changed == 'true'
@@ -40,24 +44,15 @@ jobs:
 
       - name: Install Python
         if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: poetry
 
-      - name: Install dependencies
-        if: steps.changed-files.outputs.any_changed == 'true'
-        run: sudo apt-get install libcairo2-dev libjpeg-dev libgirepository-1.0-dev libgirepository-2.0-dev libxml2-dev libxslt1-dev
-
-      - name: Setup Pages
-        if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/configure-pages@v2
       - name: Install local Python package
         if: steps.changed-files.outputs.any_changed == 'true'
         run: poetry install --with docs
-      - name: Setup Pages
-        if: steps.changed-files.outputs.any_changed == 'true'
-        uses: actions/configure-pages@v3
+
       - name: Build docs
         if: steps.changed-files.outputs.any_changed == 'true'
         run: cd docs && poetry run make html
