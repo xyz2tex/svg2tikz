@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Test all utility functions of svg2tikz"""
+
 import unittest
 
 import sys
@@ -9,7 +10,6 @@ import argparse
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
-# pylint: disable=wrong-import-position
 from svg2tikz.tikz_export import (
     escape_texchars,
     copy_to_clipboard,

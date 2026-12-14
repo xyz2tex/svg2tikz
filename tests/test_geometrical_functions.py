@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Test all geometrical functions of svg2tikz"""
+
 import unittest
 
 import sys
@@ -10,11 +11,9 @@ import inkex
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
-# pylint: disable=wrong-import-position
 from svg2tikz.tikz_export import calc_arc
 
 
-# pylint: disable=too-many-public-methods
 class TestGeometricalFunctions(unittest.TestCase):
     """Test all functions related to geometry from tikz_export"""
 
@@ -25,7 +24,7 @@ class TestGeometricalFunctions(unittest.TestCase):
         -----
         Expected values were determined with visual aid.
         """
-        V = inkex.transforms.Vector2d
+        V = inkex.transforms.Vector2d  # noqa: N806
 
         cases = [
             (

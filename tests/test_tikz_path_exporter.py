@@ -9,7 +9,7 @@ from io import StringIO
 # Use local svg2tikz version
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)) + "/../")
 
-# pylint: disable=wrong-import-position
+import inkex
 from inkex.transforms import Vector2d
 
 from svg2tikz.tikz_export import TikZPathExporter
@@ -70,16 +70,16 @@ class TestTikZPathExporter(unittest.TestCase):
 
         coords = [Vector2d(1, 1), Vector2d(2, 2), Vector2d(3, 3)]
         output_coords = tzpe.convert_unit_coords(coords)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual((coord.x, coord.y), (output_coord.x, output_coord.y))
 
         tzpe.options.noreversey = False
         output_coords = tzpe.convert_unit_coords(coords, False)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual((coord.x, coord.y), (output_coord.x, output_coord.y))
 
         output_coords = tzpe.convert_unit_coords(coords, True)
-        for coord, output_coord in zip(coords, output_coords):
+        for coord, output_coord in zip(coords, output_coords, strict=True):
             self.assertTupleEqual(
                 (coord.x, tzpe.height - coord.y), (output_coord.x, output_coord.y)
             )
@@ -162,6 +162,26 @@ class TestTikZPathExporter(unittest.TestCase):
         # )  # r is not a valid color
         # self.assertEqual({"red": "red", "rgb(255,255,255)": "cffffff"}, tzpe.colors)
 
+    def test_convert_color_ignores_alpha(self):
+        """A colour with alpha keeps its name: opacity is exported separately.
+
+        Newer inkex versions keep the alpha in ``to_rgb()``/``to_named()`` and
+        return ``rgba(...)``, which is not a valid TikZ colour.
+        """
+        tzpe = TikZPathExporter(inkscape_mode=False)
+        tzpe.convert(StringIO(SVG_EMPTY), no_output=True, returnstring=True)
+        cases = [
+            ("rgb(0, 0, 0)", "black"),
+            ("rgba(255, 0, 0, 0.5)", "red"),
+            ("rgba(18, 52, 86, 0.3)", "c123456"),
+        ]
+        for svg_color, expected in cases:
+            with self.subTest(svg_color=svg_color):
+                self.assertEqual(
+                    expected, tzpe.convert_color_to_tikz(inkex.Color(svg_color))
+                )
+        self.assertIn("\\definecolor{c123456}{RGB}{18,52,86}", tzpe.color_code)
+
     def test_get_text(self):
         """Return content of a text node as string"""
         tzpe = TikZPathExporter(inkscape_mode=False)
@@ -186,7 +206,6 @@ class TestTikZPathExporter(unittest.TestCase):
                 ("arl", ["<->"]),
             ]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(expected_out, out_markers)
 
@@ -194,7 +213,6 @@ class TestTikZPathExporter(unittest.TestCase):
             tzpe.options.markings = "include"
             for id_node in ["noA", "ar", "al", "arl", "a_r", "a_l", "a_rl", "ar_l"]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(out_markers, [])
 
@@ -202,7 +220,6 @@ class TestTikZPathExporter(unittest.TestCase):
             tzpe.options.markings = "notAOption"
             for id_node in ["noA", "ar", "al", "arl", "a_r", "a_l", "a_rl", "ar_l"]:
                 node = tzpe.svg.getElementById(id_node)
-                # pylint: disable=protected-access
                 out_markers = tzpe._handle_markers(node.specified_style())
                 self.assertEqual(out_markers, [])
 
@@ -212,7 +229,6 @@ class TestTikZPathExporter(unittest.TestCase):
         tzpe.convert(StringIO(SVG_TEXT), no_output=True, returnstring=True)
         text_node = tzpe.svg.getElementById("textNode")
 
-        # pylint: disable=protected-access
         empty_str, empty_list = tzpe._handle_shape(text_node)
         self.assertEqual(empty_list, [])
         self.assertEqual(empty_str, "")
@@ -225,7 +241,6 @@ class TestTikZPathExporter(unittest.TestCase):
         )
         text_node = tzpe.svg.getElementById("textNode")
 
-        # pylint: disable=protected-access
         empty_str = tzpe._handle_text(text_node)
         self.assertEqual(empty_str, "")
 

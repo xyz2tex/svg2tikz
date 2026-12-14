@@ -21,7 +21,6 @@ __author__ = "Devillez Louis, Kjell Magne Fauske"
 __maintainer__ = "Deville Louis"
 __email__ = "louis.devillez@gmail.com"
 
-import codecs
 import ctypes
 import io
 import logging
@@ -29,7 +28,7 @@ import os
 import sys
 from math import atan2, cos, degrees, radians, sin
 from math import pi as mpi
-from subprocess import PIPE, Popen
+from subprocess import DEVNULL, PIPE, Popen
 from textwrap import wrap
 
 import inkex
@@ -78,7 +77,9 @@ SPECIAL_TEX_CHARS_REPLACE = [
     r"\^{}",
     r"\&",
 ]
-_TEX_CHARMAP = dict(list(zip(SPECIAL_TEX_CHARS, SPECIAL_TEX_CHARS_REPLACE)))
+_TEX_CHARMAP = dict(
+    list(zip(SPECIAL_TEX_CHARS, SPECIAL_TEX_CHARS_REPLACE, strict=True))
+)
 
 
 def escape_texchars(input_string):
@@ -94,7 +95,7 @@ def escape_texchars(input_string):
     return "".join([_TEX_CHARMAP.get(c, c) for c in input_string])
 
 
-def copy_to_clipboard(text):  # pragma: no cover
+def copy_to_clipboard(text):
     """Copy text to the clipboard
 
     Returns True if successful. False otherwise.
@@ -135,8 +136,7 @@ def copy_to_clipboard(text):  # pragma: no cover
     def _call_command(command, text):
         # see https://bugs.launchpad.net/ubuntu/+source/inkscape/+bug/781397/comments/2
         try:
-            devnull = os.open(os.devnull, os.O_RDWR)
-            with Popen(command, stdin=PIPE, stdout=devnull, stderr=devnull) as proc:
+            with Popen(command, stdin=PIPE, stdout=DEVNULL, stderr=DEVNULL) as proc:
                 proc.communicate(text)
                 if not proc.returncode:
                     return True
@@ -146,20 +146,18 @@ def copy_to_clipboard(text):  # pragma: no cover
         return False
 
     def _do_linux_clipboard(text):
-        # try xclip first, then xsel
-        xclip_cmd = ["xclip", "-selection", "clipboard"]
-        success = _call_command(xclip_cmd, text)
-        if success:
-            return True
-
-        xsel_cmd = ["xsel"]
-        success = _call_command(xsel_cmd, text)
-        if success:
-            return True
-
+        wayland = (
+            os.environ.get("WAYLAND_DISPLAY")
+            or os.environ.get("XDG_SESSION_TYPE") == "wayland"
+        )
         wl_cmd = ["wl-copy"]
-        success = _call_command(wl_cmd, text)
-        return success
+        x11_commands = [
+            ["xclip", "-selection", "clipboard"],
+            ["xsel", "--clipboard", "--input"],
+        ]
+        # XWayland can report success without making the text available to native apps.
+        commands = [wl_cmd, *x11_commands] if wayland else [*x11_commands, wl_cmd]
+        return any(_call_command(command, text) for command in commands)
 
     def _do_osx_clipboard(text):
         pbcopy_cmd = ["pbcopy"]
@@ -177,7 +175,6 @@ def filter_tag(node):
     """
     A function to see if a node should be draw or not
     """
-    # pylint: disable=comparison-with-callable
     # As it is done in lxml
     if node.tag == etree.Comment:
         return False
@@ -353,9 +350,8 @@ def calc_arc(cp: Vector2d, r_i: Vector2d, ang, fa, fs, pos: Vector2d):
             pass
         else:
             ang0 -= 360
-    else:
-        if ang_0 < ang_1:
-            ang1 -= 360
+    elif ang_0 < ang_1:
+        ang1 -= 360
 
     return ang0, ang1, r
 
@@ -396,7 +392,6 @@ def options_to_str(options: list) -> str:
     return f"[{','.join(options)}]" if len(options) > 0 else ""
 
 
-# pylint: disable=too-many-locals
 def get_text_latex(node: inkex.TextElement, sep="", insert_math_delim=False) -> str:
     r"""
     Return the text content including tspans and their tail
@@ -510,7 +505,6 @@ def return_arg_parser_doc():
     return tzp.arg_parser
 
 
-# pylint: disable=too-many-ancestors
 class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
     """Class to convert a svg to tikz code"""
 
@@ -802,14 +796,19 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         """
         Convert a svg color to tikzcode and add it to the list of known colors
         """
-        color = color.to_rgb()
-        xcolorname = str(color.to_named()).replace("#", "c")
+        rgb = color.to_rgb()
+        red, green, blue = int(rgb.red), int(rgb.green), int(rgb.blue)
+        # Rebuild the colour without alpha: since inkex 1.5, to_rgb() and to_named()
+        # keep it and return "rgba(...)" instead of a name. Opacity is exported
+        # separately (fill-opacity, stroke-opacity).
+        opaque = inkex.Color(f"#{red:02x}{green:02x}{blue:02x}")
+        xcolorname = str(opaque.to_named()).replace("#", "c")
         if xcolorname in TIKZ_BASE_COLOR:
             return xcolorname
         if xcolorname not in self.colors:
             self.colors.append(xcolorname)
             self.color_code += "\\definecolor{" + f"{xcolorname}" + "}{RGB}{"
-            self.color_code += f"{color.red},{color.green},{color.blue}" + "}\n"
+            self.color_code += f"{red},{green},{blue}" + "}\n"
         return xcolorname
 
     def _handle_linear_gradient(self, grad, paint_option) -> list:
@@ -947,8 +946,8 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         lengths = dasharray.replace(",", " ").replace("  ", " ").split(" ")
         dashes = []
         for idx, length in enumerate(lengths):
-            l = self.round_value(self.convert_unit(float(length)))
-            lenstr = f"{l}{self.options.output_unit}"
+            value = self.round_value(self.convert_unit(float(length)))
+            lenstr = f"{value}{self.options.output_unit}"
             if idx % 2:
                 dashes.append(f"off {lenstr}")
             else:
@@ -967,7 +966,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         shape = self.svg.getElementById(url)
         return shape
 
-    def style_to_tz(self, node=None):  # pylint: disable=too-many-branches
+    def style_to_tz(self, node=None):  # noqa: PLR0912
         """
         Convert the style from the svg to the option to apply to tikz code
         """
@@ -1300,7 +1299,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             # arc
             elif letter == "A":
                 # Do not shift other values
-                command = command.to_absolute()
+                command = command.to_absolute()  # noqa: PLW2901
 
                 r = Vector2d(
                     self.convert_unit(command.rx), self.convert_unit(command.ry)
@@ -1477,9 +1476,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         """Return content of a text node as string"""
         return etree.tostring(node, method="text").decode("utf-8")
 
-    # pylint: disable=too-many-branches
-    # pylint: disable=too-many-statements
-    def _output_group(self, group):
+    def _output_group(self, group):  # noqa: PLR0912, PLR0915
         """Process a group of SVG nodes and return corresponding TikZ code
 
         The group is processed recursively if it contains sub groups.
@@ -1493,7 +1490,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
                 continue
 
             if node.TAG == "use":
-                node = node.unlink()
+                node = node.unlink()  # noqa: PLW2901
 
             if node.TAG == "switch":
                 string += self._handle_switch(node)
@@ -1648,7 +1645,9 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
 
         elif self.options.output is not None:
             if isinstance(self.options.output, str):
-                with codecs.open(self.options.output, "w", "utf8") as stream:
+                with open(
+                    self.options.output, "w", encoding="utf8", newline=""
+                ) as stream:
                     stream.write(self.output_code)
             else:
                 out = self.output_code

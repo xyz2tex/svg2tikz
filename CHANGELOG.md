@@ -12,6 +12,11 @@
 - `transform_composed` test cases (rotate, scale, nested groups) in both y-axis modes and with a global scale of 2
 
 ### Changed
+- `inkex` upper bound (`<1.5`) removed, now that the colour export works with the next inkex release
+- Ruff replaces Black and pylint for formatting and linting (configuration in `pyproject.toml`, `pylintrc` removed); one `lint.yml` workflow replaces `black.yml` and `pylint.yml` and checks the whole project
+- Project managed with uv instead of Poetry: metadata in the standard `[project]` table, dev and docs tools in `[dependency-groups]`, `uv.lock` replaces `poetry.lock`
+- Package built with hatchling instead of poetry-core, so packagers only need `python -m build`
+- Dependency constraints relaxed for distribution packagers: `inkex>=1.4.1,<1.5`, `lxml>=5.1.1`; `pygobject` is no longer a direct dependency (it comes from inkex) and its `<=3.50.0` cap is removed
 - `tests/testfiles/` reorganised into `shapes/`, `paths/`, `text/`, `transforms/`, `groups/`, `misc/`
 - `test_complete_files.py` replaced by `test_generated_cases.py` (TOML-driven, dependency ordering, unified diffs)
 - `test_calc_arc` uses `self.subTest()` to report each arc configuration individually
@@ -19,6 +24,9 @@
 
 ### Fixed
 - Render one-stop linear gradients (including Inkscape solid swatches) as solid paint without requiring gradient coordinates (#269)
+- Colours: compatibility with the next inkex release, whose `to_rgb()`/`to_named()` keep the alpha and returned `rgba(...)`, an invalid TikZ colour (e.g. `draw=rgba(0, 0, 0, 100%)` instead of `draw=black`)
+- Docs: run a single test with pytest; `python -m unittest <test name>` fails because inkex parses the test name as an argument
+- Prefer the native clipboard helper on Wayland and use the clipboard selection with `xsel` (#271).
 - File-output tests in `CommandlineModule` now delete their output file after asserting
 - Transforms: with the Inkscape origin option (`--noreversey`), `rotate()` turned the wrong way on paths and groups
 - Transforms: with a global scale other than 1, `translate()` and `matrix()` offsets were scaled twice
@@ -26,6 +34,8 @@
 - Transforms: matrix and scale coefficients keep at least 4 decimals, whatever `--round-number` is (rounding them to 1 decimal moved rotated objects by several mm)
 - Text: with the Inkscape origin option, text was mirrored above the drawing (y flipped twice)
 - Text: the rotation, scale or skew of a text transform was not applied to its position
+- Writing the output to a file no longer uses `codecs.open()`, which is deprecated in Python 3.14 (#270)
+- CI: update CI
 
 ### Security
 

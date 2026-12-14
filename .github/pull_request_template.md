@@ -23,7 +23,7 @@ Please describe the tests that you ran to verify your changes. Provide instructi
 
 # Checklist:
 
-- [ ] My code follows the style guidelines of this project (black/pylint)
+- [ ] My code follows the style guidelines of this project (`uv run ruff format .` / `uv run ruff check .`)
 - [ ] I have updated the changelog with the corresponding changes
 - [ ] I have performed a self-review of my code
 - [ ] I have commented my code, particularly in hard-to-understand areas
