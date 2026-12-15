@@ -23,6 +23,7 @@
 - `test_handle_markers` zip truncation fixed: tested nodes now listed explicitly
 
 ### Fixed
+- Render one-stop linear gradients (including Inkscape solid swatches) as solid paint without requiring gradient coordinates (#269)
 - Colours: compatibility with the next inkex release, whose `to_rgb()`/`to_named()` keep the alpha and returned `rgba(...)`, an invalid TikZ colour (e.g. `draw=rgba(0, 0, 0, 100%)` instead of `draw=black`)
 - Docs: run a single test with pytest; `python -m unittest <test name>` fails because inkex parses the test name as an argument
 - Prefer the native clipboard helper on Wayland and use the clipboard selection with `xsel` (#271).

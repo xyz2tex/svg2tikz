@@ -69,6 +69,26 @@ class InterfaceTest(unittest.TestCase):
 class PaintingTest(unittest.TestCase):
     """Test class to test painting"""
 
+    def test_solid_swatch_with_default_gradient_coordinates(self):
+        """An Inkscape solid swatch works as both fill and stroke."""
+        svg = """<svg xmlns="http://www.w3.org/2000/svg"
+                       xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+                       xmlns:xlink="http://www.w3.org/1999/xlink"
+                       width="100" height="100" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="swatch" inkscape:swatch="solid">
+              <stop offset="0" style="stop-color:#123456"/>
+            </linearGradient>
+            <linearGradient id="paint" xlink:href="#swatch"/>
+          </defs>
+          <rect x="10" y="10" width="50" height="50"
+                style="fill:url(#paint);stroke:url(#paint)"/>
+        </svg>"""
+        code = convert_file(StringIO(svg))
+        self.assertIn(r"\definecolor{c123456}{RGB}{18,52,86}", code)
+        self.assertIn("draw=c123456,fill=c123456", code)
+        self.assertNotIn("shading angle=", code)
+
     def test_inherited_fill(self):
         """Testing the inherited painting"""
         code = convert_file(StringIO(SVG_PAINT))

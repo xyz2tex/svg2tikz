@@ -811,10 +811,19 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             self.color_code += f"{red},{green},{blue}" + "}\n"
         return xcolorname
 
-    def _handle_linear_gradient(self, grad) -> list:
+    def _handle_linear_gradient(self, grad, paint_option) -> list:
         """
         Manage linear gradient and convert it to tikz code
         """
+
+        gradient_stops = grad.stops
+        # Inkscape represents solid swatches as one-stop gradients, optionally
+        # linked by href. A solid color has no direction or coordinates.
+        if len(gradient_stops) == 1:
+            color = self.convert_color_to_tikz(
+                gradient_stops[0].style.get_color("stop-color")
+            )
+            return [f"{paint_option}={color}"]
 
         x1 = grad.get("x1", "0%")
         y1 = grad.get("y1", "0%")
@@ -830,7 +839,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         grad_name = grad.get("id", "gradient")
 
         stops = []
-        for stop in grad.stops:
+        for stop in gradient_stops:
             color_name = self.convert_color_to_tikz(stop.style.get_color("stop-color"))
 
             stops.append((stop.offset, color_name))
@@ -838,9 +847,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         if len(stops) == 0:
             logging.warning("No color defined for gradient: %s", grad_name)
             return []
-        if len(stops) == 1:
-            logging.warning("Only one color defined for gradient: %s.", grad_name)
-        elif len(stops) > 2:
+        if len(stops) > 2:
             logging.warning(
                 "More than 2 colors defined for gradient: %s. Only the first and last color will be used.",
                 grad_name,
@@ -852,7 +859,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             f"shading angle={self.round_value(slope)}",
         ]
 
-    def _handle_gradient(self, gradient_ref) -> list:
+    def _handle_gradient(self, gradient_ref, paint_option) -> list:
         """
         Manage gradient and convert it to tikz code.
         """
@@ -863,7 +870,15 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             return []
 
         if "linearGradient" in grad.tag:
-            return self._handle_linear_gradient(grad)
+            options = self._handle_linear_gradient(grad, paint_option)
+            if (
+                paint_option == "draw"
+                and options
+                and options[0].startswith("left color=")
+            ):
+                # TikZ cannot shade a stroke; use the first gradient color.
+                return ["draw=" + options[0].split("=", 1)[1]]
+            return options
 
         logging.warning("Gradient type not supported: %s. Ignoring", grad.tag)
 
@@ -981,17 +996,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
 
             if value != "none" and value is not None:
                 if "url(#" in value:
-                    # Use only the first color of the gradient for the stroke, as tikz does not support gradient for stroke
-
-                    if use_path[0] != "stroke":
-                        options += self._handle_gradient(value)
-                        continue
-
-                    ops = self._handle_gradient(value)
-                    for op in ops:
-                        if "color" in op:
-                            options.append("draw=" + op.split("=")[1])
-                            break
+                    options += self._handle_gradient(value, use_path[1])
                 else:
                     options.append(
                         f"{use_path[1]}={self.convert_color_to_tikz(style.get_color(use_path[0]))}"
