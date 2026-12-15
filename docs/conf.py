@@ -10,7 +10,7 @@
 project = "svg2tikz"
 copyright = "2014, Kjell Magne Fauske, Louis Devillez"
 author = "Kjell Magne Fauske, Louis Devillez"
-release = "3.3.6"
+release = "3.4.0"
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

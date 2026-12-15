@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.4.0 - 15/12/2026
+
 ### Added
 - Installation guide section on `PyGObject` build failures and how to install without it (#266)
 - `tests/testcases.toml` as single source of truth for end-to-end test cases (options, dependencies)

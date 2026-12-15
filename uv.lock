@@ -1043,7 +1043,7 @@ wheels = [
 
 [[package]]
 name = "svg2tikz"
-version = "3.3.6"
+version = "3.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "inkex" },
