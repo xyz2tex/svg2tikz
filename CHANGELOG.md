@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Linear gradients: percentage or missing coordinates (`x1`, `y1`, `x2`, `y2`) no longer raise `ValueError`, and `stop-color` attributes are used instead of exporting black
+
 ## v3.4.0 - 15/12/2026
 
 ### Added

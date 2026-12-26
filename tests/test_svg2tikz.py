@@ -89,6 +89,35 @@ class PaintingTest(unittest.TestCase):
         self.assertIn("draw=c123456,fill=c123456", code)
         self.assertNotIn("shading angle=", code)
 
+    def test_linear_gradient_coordinates(self):
+        """Percentages, default values and stop-color attributes are read."""
+        # The viewBox is 200x100, so a user space diagonal is not at 45 degrees
+        for coordinates, angle in (
+            ("", 90.0),
+            ('x1="0%" y1="0%" x2="100%" y2="0%"', 90.0),
+            ('x1="0%" y1="0%" x2="0%" y2="100%"', 180.0),
+            ('x1="0" y1="0" x2="1" y2="100%"', 135.0),
+            (
+                'gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="100%"',
+                116.5651,
+            ),
+        ):
+            svg = f"""<svg xmlns="http://www.w3.org/2000/svg"
+                           width="200" height="100" viewBox="0 0 200 100">
+              <defs>
+                <linearGradient id="paint" {coordinates}>
+                  <stop offset="0%" stop-color="red"/>
+                  <stop offset="100%" style="stop-color:blue"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="10" width="50" height="50" fill="url(#paint)"/>
+            </svg>"""
+            with self.subTest(coordinates=coordinates):
+                code = convert_file(StringIO(svg))
+                self.assertIn(
+                    f"left color=red,right color=blue,shading angle={angle}]", code
+                )
+
     def test_inherited_fill(self):
         """Testing the inherited painting"""
         code = convert_file(StringIO(SVG_PAINT))
