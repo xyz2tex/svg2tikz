@@ -821,16 +821,15 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
         # linked by href. A solid color has no direction or coordinates.
         if len(gradient_stops) == 1:
             color = self.convert_color_to_tikz(
-                gradient_stops[0].style.get_color("stop-color")
+                gradient_stops[0].specified_style().get_color("stop-color")
             )
             return [f"{paint_option}={color}"]
 
-        x1 = grad.get("x1", "0%")
-        y1 = grad.get("y1", "0%")
-        x2 = grad.get("x2", "100%")
-        y2 = grad.get("y2", "0%")
+        # inkex resolves percentages, default values and linked gradients
+        x1, y1 = grad.x1(self.svg), grad.y1(self.svg)
+        x2, y2 = grad.x2(self.svg), grad.y2(self.svg)
 
-        slope = degrees(atan2(float(y2) - float(y1), float(x2) - float(x1)))
+        slope = degrees(atan2(y2 - y1, x2 - x1))
 
         if self.options.noreversey:
             slope = -slope
@@ -840,8 +839,9 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
 
         stops = []
         for stop in gradient_stops:
-            color_name = self.convert_color_to_tikz(stop.style.get_color("stop-color"))
-
+            color_name = self.convert_color_to_tikz(
+                stop.specified_style().get_color("stop-color")
+            )
             stops.append((stop.offset, color_name))
 
         if len(stops) == 0:
