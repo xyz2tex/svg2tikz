@@ -1,0 +1,20 @@
+
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+
+\begin{document}
+
+\def \globalscale {1.000000}
+\begin{tikzpicture}[y=1cm, x=1cm, yscale=\globalscale,xscale=\globalscale, every node/.append style={scale=\globalscale}, inner sep=0pt, outer sep=0pt]
+  \path[draw=black] (1.0, 4.0) .. controls (1.6667, 5.3333) and (2.3333, 5.3333) .. (3.0, 4.0) .. controls (3.6667, 2.6667) and (4.3333, 2.6667) .. (5.0, 4.0) .. controls (5.6667, 5.3333) and (6.3333, 5.3333) .. (7.0, 4.0);
+
+
+
+  \path[draw=black] (1.0, 2.0) -- (3.0, 1.0) .. controls (3.0, 1.0) and (3.6667, 1.3333) .. (5.0, 2.0) .. controls (6.3333, 2.6667) and (7.0, 2.6667) .. (7.0, 2.0);
+
+
+
+
+\end{tikzpicture}
+\end{document}
