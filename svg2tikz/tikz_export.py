@@ -1253,7 +1253,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
             + "}}"
         )
 
-    def convert_path_to_tikz(self, path):
+    def convert_path_to_tikz(self, path):  # noqa: PLR0912, PLR0915
         """
         Convert a path from inkex to tikz code
         """
@@ -1261,6 +1261,7 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
 
         current_pos = Vector2d(0.0, 0.0)
         last_command = None
+        last_qp1 = None
 
         for command in path.proxy_iterator():
             tparams = self.convert_unit_coords(command.control_points)
@@ -1285,11 +1286,17 @@ class TikZPathExporter(inkex.Effect, inkex.EffectExtension):
                 s += f".. controls {self.coord_to_tz(cp_1)} and {self.coord_to_tz(tparams[1])} .. {self.coord_to_tz(tparams[2])}"
 
             # quadratic bezier curve
-            elif letter == "Q":
+            elif letter in ["Q", "T"]:
                 # http://fontforge.sourceforge.net/bezier.html
 
                 # current_pos is qp0
                 qp1, qp2 = tparams
+                if letter == "T":
+                    # Reflect the previous control point, if there is one
+                    qp1 = current_pos
+                    if last_command in ["Q", "T"]:
+                        qp1 = current_pos + (current_pos - last_qp1)
+                last_qp1 = qp1
                 cp1 = current_pos + (2.0 / 3.0) * (qp1 - current_pos)
                 cp2 = cp1 + (qp2 - current_pos) / 3.0
                 s += f" .. controls {self.coord_to_tz(cp1)} and {self.coord_to_tz(cp2)} .. {self.coord_to_tz(qp2)}"

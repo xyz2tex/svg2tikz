@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Export smooth quadratic curves (`T` and `t` in a path), which were left out
+
 ## v3.4.0 - 15/12/2026
 
 ### Added

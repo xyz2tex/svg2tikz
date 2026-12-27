@@ -107,6 +107,11 @@ svg = "tests/testfiles/paths/s_command_no_previous_bezier.svg"
 expected = "tests/testfiles/paths/s_command_no_previous_bezier.tex"
 depends_on = ["s_command_letter"]
 
+[[tests]]
+id = "t_command_letter"
+svg = "tests/testfiles/paths/t_command_letter.svg"
+expected = "tests/testfiles/paths/t_command_letter.tex"
+
 # ── Text ──────────────────────────────────────────────────────────────────────
 
 [[tests]]
